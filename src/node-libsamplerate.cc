@@ -102,13 +102,10 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
     unsigned int depth = fromDepth == 24 ? 32 : fromDepth;
     unsigned int inputFrames = (int)floor(lengthIn / (channels * (depth / 8)));
     unsigned int outputFrames = (int)(data.src_ratio * inputFrames) + 1;
-    unsigned int lengthOut = (int)floor(data.src_ratio * lengthIn);
-
-    if (fromDepth == 16 && toDepth != 16)
-        lengthOut *= 2;
 
     lengthIn /= (depth / 8); // From this point, lengthIn refers to array items
-    std::unique_ptr<float[]> dataOutFloat(new float[lengthOut]);
+    // src_process may write up to outputFrames frames
+    std::unique_ptr<float[]> dataOutFloat(new float[outputFrames * channels]);
     std::unique_ptr<float[]> dataInFloat(new float[lengthIn]);
 
     if (fromDepth == 16)
@@ -128,18 +125,19 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
         throw Napi::Error::New(info.Env(), src_strerror(error));
 
     depth = toDepth == 24 ? 32 : toDepth;
-    lengthOut = data.output_frames_gen * channels * (depth / 8);
-    int *dataOut = new int[lengthOut];
+    unsigned int samplesOut = data.output_frames_gen * channels;
+    unsigned int lengthOut = samplesOut * (depth / 8);
+    int *dataOut = new int[samplesOut];
     int frameDiff = data.input_frames - data.input_frames_used;
     if (frameDiff != 0)
         std::cout << "outframes differs from inframes by " << frameDiff << std::endl;
 
     if (toDepth == 16)
-        src_float_to_short_array(dataOutFloat.get(), (short *)dataOut, lengthOut);
+        src_float_to_short_array(dataOutFloat.get(), (short *)dataOut, samplesOut);
     if (toDepth == 24)
-        float_to_s24_array(dataOutFloat.get(), (int *)dataOut, lengthOut);
+        float_to_s24_array(dataOutFloat.get(), (int *)dataOut, samplesOut);
     if (toDepth == 32)
-        src_float_to_int_array(dataOutFloat.get(), (int *)dataOut, lengthOut);
+        src_float_to_int_array(dataOutFloat.get(), (int *)dataOut, samplesOut);
 
     return Napi::Buffer<char>::New(env, (char *)dataOut, lengthOut, [](Napi::Env env, char *finalizeData) {
         delete[] finalizeData;

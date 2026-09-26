@@ -1,3 +1,4 @@
+const { Interpolation } = require('../index.js');
 const helper = require('./testHelpers');
 const assert = require('assert');
 const sinon = require('sinon');
@@ -60,6 +61,53 @@ describe('SampleRate misc tests', function () {
         });
 
         gen.pipe(resample).pipe(nullStream);
+    });
+
+    it('should size output for single frame input when downsampling below half', function (done) {
+        let opts = JSON.parse(JSON.stringify(helper.defaultOpts));
+        opts.type = Interpolation.SINC_FASTEST;
+        opts.channels = 1;
+        opts.fromRate = 48000;
+        opts.toRate = 16000;
+        resample = helper.getResampler(opts);
+        let outFrames = 0;
+        for (let i = 0; i < 3000; i++) {
+            resample.write(Buffer.alloc(2));
+            let out = resample.read();
+            if (out)
+                outFrames += out.length / 2;
+        }
+        assert(Math.abs(outFrames - 1000) < 50, `got ${outFrames} frames, expected about 1000`);
+        resample.destroy();
+        done();
+    });
+
+    it('should size output for irregular chunk sizes', function (done) {
+        let chunks = [1, 3, 7, 13, 159, 321];
+        for (let [fromRate, toRate, depth] of [[16000, 24000, 16], [24000, 16000, 16], [44100, 48000, 32], [16000, 24000, 32]]) {
+            let opts = JSON.parse(JSON.stringify(helper.defaultOpts));
+            opts.type = Interpolation.SINC_FASTEST;
+            opts.channels = 1;
+            opts.fromRate = fromRate;
+            opts.toRate = toRate;
+            opts.fromDepth = depth;
+            opts.toDepth = depth;
+            resample = helper.getResampler(opts);
+            let inFrames = 0;
+            let outFrames = 0;
+            for (let i = 0; i < 2000; i++) {
+                let frames = chunks[i % chunks.length];
+                resample.write(Buffer.alloc(frames * depth / 8));
+                inFrames += frames;
+                let out = resample.read();
+                if (out)
+                    outFrames += out.length / (depth / 8);
+            }
+            let expected = inFrames * toRate / fromRate;
+            assert(Math.abs(outFrames - expected) < 50, `${fromRate} -> ${toRate}: got ${outFrames} frames, expected about ${expected}`);
+            resample.destroy();
+        }
+        done();
     });
 
     it('should throw error with invalid fromDepth', function (done) {
