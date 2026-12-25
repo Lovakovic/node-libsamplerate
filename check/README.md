@@ -17,8 +17,18 @@ the directory of a checkout that is built with `cmake-js build` and `tsc`.
    | tcmalloc | 0 | 0 | 22 to 34 |
    | mimalloc 2 | 0 | 0 | 79 to 91 |
 
-   None in the middle of a stream (`overlap.js`, `middle.js`). With one float more in
-   `dataInFloat`: 0 for all three allocators.
+   With chunks of whole frames none fail in the middle (`overlap.js`, `middle.js`). But an
+   empty chunk, or one that is smaller than a sample, gives the same address there too
+   (`empty.js`, every fifth chunk, 2 channels, 1,500 streams, errors in the middle):
+
+   | allocator | old | new, 0 bytes | new, 1 byte |
+   | --- | --- | --- | --- |
+   | jemalloc 5 | 0 | 31 | 3 |
+   | tcmalloc | 0 | 36 | 34 |
+   | mimalloc 2 | 0 | 209 | 32 |
+
+   Repaired in 7df023e with one float more in `dataInFloat`: 0 errors in all of these
+   scripts, with 2 and 4 channels, for all three allocators.
 2. `oddbyte.js`: after one chunk with a byte too many or too few, 89 of 100 output chunks
    are noise at full scale. Old: 0. For a byte stream cut at any place it is the reverse:
    old 98, new 0.
