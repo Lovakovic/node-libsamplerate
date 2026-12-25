@@ -1,0 +1,68 @@
+end, consumer :: data*3 prefinish <end> end finish close
+end in the same turn :: data*3 prefinish <end> end finish close
+end with a chunk :: data*3 prefinish <end> end finish close
+end without input :: prefinish <end> end finish close
+end, LINEAR :: data prefinish <end> end finish close
+end twice :: data data prefinish <end> <end> end finish close
+end, nobody reads :: prefinish <end> finish | data data end close
+end, paused, resumed :: prefinish finish | data data end close
+end, read() by hand :: chunk chunk prefinish end finish close
+end, then destroy :: data data prefinish <destroy> end finish close
+end, nobody reads, destroy :: prefinish finish <destroy> close
+end, callback :: data cb-write data prefinish end cb-end finish close
+destroy at once :: <destroy> close
+destroy after data :: data <destroy> close
+destroy(error) :: data error(mine) close
+destroy(error), no listener :: data UNCAUGHT(mine)
+destroy twice :: data <destroy> close
+destroy in data :: data close cb() cb(ERR_STREAM_DESTROYED)*3
+destroy in the last data :: data data <end> close
+destroy in finish :: data data prefinish end finish close
+destroy in end :: data data prefinish end finish close
+write in data :: data*5 prefinish end finish close
+end in data :: data data prefinish end finish close
+write after end :: data data prefinish <write> finish error(ERR_STREAM_WRITE_AFTER_END) close
+write after end, no listener :: data data prefinish <write> finish UNCAUGHT(ERR_STREAM_WRITE_AFTER_END)
+write after destroy :: <write> close cb(ERR_STREAM_DESTROYED) <write>
+end after destroy :: close <end>
+setRatio after destroy :: close <setRatio>
+pipeline :: w*6 prefinish end sinkfinal finish close cb()
+pipeline, slow sink :: w*10 prefinish w finish w w end close sinkfinal cb()
+pipeline, source fails :: w w error(src) close cb(Error: src)
+pipeline, sink fails :: w w prefinish finish error(dst) close cb(Error: dst)
+pipeline, sink destroyed :: w w error(ERR_STREAM_PREMATURE_CLOSE) close cb(ERR_STREAM_PREMATURE_CLOSE)
+pipeline, aborted :: w error(ABORT_ERR) close rejected(ABORT_ERR)
+addAbortSignal :: data error(ABORT_ERR) close
+pipe, unpipe, end :: w prefinish finish | end close
+pipe, sink ends first :: w sinkfinal prefinish sinkerror(ERR_STREAM_WRITE_AFTER_END) finish
+sink closed before end() :: data w sinkfinal data prefinish sinkerror(ERR_STREAM_WRITE_AFTER_END) end finish close
+sink closed right after end() :: data w data w prefinish sinkfinal end finish close
+for await :: prefinish finish end close chunk loop over
+for await, break :: chunk loop over error(ABORT_ERR) close
+for await, throw :: caught error(ABORT_ERR) close
+finished() :: data data prefinish end finish close finished()
+finished(), destroy :: data close finished(ERR_STREAM_PREMATURE_CLOSE)
+data listener throws :: data <write THROWS user>
+last data listener throws :: data data <end> error(user) close
+last data listener throws, no error listener :: data data <end> UNCAUGHT(user)
+empty chunk :: data data prefinish end finish close
+one byte :: data data prefinish end finish close
+bad ratio by setRatio(0) :: data <setRatio THROWS SRC ratio outside [1/256, 256] range.> data <write> data prefinish end finish close
+bad ratio by setRatio(0), LINEAR :: data <setRatio THROWS SRC ratio outside [1/256, 256] range.> data <write> prefinish end finish close
+setRatio(0) as last call :: data <setRatio THROWS SRC ratio outside [1/256, 256] range.> data prefinish end finish close
+bad ratio by rates :: <new THROWS SRC ratio outside [1/256, 256] range.>
+rate 0, no input :: <new THROWS Invalid target sample rate>
+channels 1.5 :: <new THROWS Invalid number of channels>
+channels 0 :: <new THROWS Invalid number of channels>
+write(null) :: <write THROWS ERR_STREAM_NULL_VALUES>
+write(number) :: <write THROWS ERR_INVALID_ARG_TYPE>
+write(string) :: <write>
+signal :: <new> data error(ABORT_ERR) close
+signal, no listener :: <new> data close
+signal, aborted before :: <new> <write> error(ABORT_ERR) close
+signal, constructor throws, abort :: <new THROWS Bad converter number.>
+emitClose false :: <new> data data prefinish end finish
+autoDestroy false :: <new> data data prefinish end finish
+objectMode, write a string :: <new> <write>*50 error(Invalid argument) close
+objectMode, write an object :: <new> <write>*50 error(Invalid argument) close
+decodeStrings false, string :: <new> <write>*50 error(Invalid argument) close

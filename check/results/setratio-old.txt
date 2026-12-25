@@ -1,0 +1,37 @@
+old-22 type 1 constant 1        runs 6 bad 0 jump 0.001 back 0.001 tail 0.00
+old-22 type 1 down 2 > 0.5      runs 6 bad 3 jump 145.046 back 15.262 tail 0.00
+old-22 type 1 up 0.5 > 2        runs 6 bad 1 jump 6.510 back 1.979 tail 0.00
+old-22 type 1 down 6 > 1/6      runs 6 bad 4 jump 197.852 back 22.952 tail 0.00
+old-22 type 1 up 1/6 > 6        runs 6 bad 3 jump 29.338 back 9.382 tail 0.00
+old-22 type 1 down 1 > 0.99     runs 6 bad 1 jump 0.671 back 0.187 tail 0.00
+old-22 type 1 up 1 > 1.01       runs 6 bad 0 jump 0.001 back 0.001 tail 0.00
+old-22 type 1 drift 0.1 %       runs 6 bad 0 jump 0.035 back 0.037 tail 0.00
+old-22 type 1 zigzag            runs 6 bad 4 jump 96.046 back 21.983 tail 0.00
+old-22 type 2 constant 1        runs 6 bad 0 jump 0.001 back 0.001 tail 0.00
+old-22 type 2 down 2 > 0.5      runs 6 bad 4 jump 93.190 back 15.803 tail 0.00
+old-22 type 2 up 0.5 > 2        runs 6 bad 1 jump 0.733 back 0.521 tail 0.00
+old-22 type 2 down 6 > 1/6      runs 6 bad 6 jump 445.616 back 70.520 tail 0.00
+old-22 type 2 up 1/6 > 6        runs 6 bad 2 jump 0.000 back 0.538 tail 0.00
+old-22 type 2 down 1 > 0.99     runs 6 bad 6 jump 0.797 back 0.209 tail 0.00
+old-22 type 2 up 1 > 1.01       runs 6 bad 0 jump 0.001 back 0.003 tail 0.00
+old-22 type 2 drift 0.1 %       runs 6 bad 2 jump 0.107 back 0.098 tail 0.00
+old-22 type 2 zigzag            runs 6 bad 6 jump 109.707 back 21.943 tail 0.00
+old-22 type 3 constant 1        runs 6 bad 0 jump 0.000 back 0.000 tail 0.00
+old-22 type 3 down 2 > 0.5      runs 6 bad 6 jump 515.000 back 0.000 tail 2.00
+old-22 type 3 up 0.5 > 2        runs 6 bad 0 jump 0.000 back 0.000 tail 1.00
+old-22 type 3 down 6 > 1/6      runs 6 bad 6 jump 862.000 back 0.000 tail 6.00
+old-22 type 3 up 1/6 > 6        runs 6 bad 0 jump 0.000 back 0.000 tail 1.00
+old-22 type 3 down 1 > 0.99     runs 6 bad 3 jump 2.990 back 0.000 tail 1.00
+old-22 type 3 up 1 > 1.01       runs 6 bad 0 jump 0.000 back 0.000 tail 1.00
+old-22 type 3 drift 0.1 %       runs 6 bad 0 jump 0.000 back 0.000 tail 1.00
+old-22 type 3 zigzag            runs 6 bad 6 jump 398.572 back 0.000 tail 272.00
+old-22 type 4 constant 1        runs 6 bad 3 jump 11830.000 back 11999.000 tail 1.00
+old-22 type 4 down 2 > 0.5      runs 6 bad 6 jump 11799.500 back 10721.681 tail 1.90
+old-22 type 4 up 0.5 > 2        runs 6 bad 2 jump 11801.000 back 11799.500 tail 0.46
+old-22 type 4 down 6 > 1/6      runs 6 bad 6 jump 11197.967 back 11192.134 tail 5.83
+old-22 type 4 up 1/6 > 6        runs 6 bad 2 jump 11797.000 back 11791.167 tail 0.15
+old-22 type 4 down 1 > 0.99     runs 6 bad 6 jump 11800.990 back 11998.000 tail 0.86
+old-22 type 4 up 1 > 1.01       runs 6 bad 2 jump 11801.000 back 11800.990 tail 0.87
+old-22 type 4 drift 0.1 %       runs 6 bad 4 jump 11800.999 back 11994.999 tail 0.55
+old-22 type 4 zigzag            runs 6 bad 6 jump 10644.689 back 9772.979 tail 271.58
+old-22 runs 216 with a jump or a repeat above 0.1 frame 101
