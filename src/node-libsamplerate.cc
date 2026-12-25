@@ -1,5 +1,4 @@
 #include <thread>
-#include <iostream>
 #include <memory>
 #include <math.h>
 #include <samplerate.h>
@@ -113,21 +112,38 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
     remainder = std::vector<char>((const char *)inputBuffer + inputFrames * frameLength, end);
 
     data.data_in = dataInFloat.get();
-    data.data_out = dataOutFloat.get();
     data.input_frames = inputFrames;
-    data.output_frames = outputFrames;
 
-    const int error = src_process(src_state, &data);
-    if (error)
-        throw Napi::Error::New(info.Env(), src_strerror(error));
+    // src_process may leave input over: when the output is full, and the LINEAR
+    // converter also the last frame by rounding. Go on until it waits for more.
+    size_t framesOut = 0;
+    bool full, progress;
+    do {
+        data.data_out = dataOutFloat.get() + framesOut * channels;
+        data.output_frames = outputFrames - framesOut;
+
+        const int error = src_process(src_state, &data);
+        if (error)
+            throw Napi::Error::New(info.Env(), src_strerror(error));
+
+        data.data_in += data.input_frames_used * channels;
+        data.input_frames -= data.input_frames_used;
+        framesOut += data.output_frames_gen;
+
+        progress = data.input_frames_used > 0 || data.output_frames_gen > 0;
+        full = framesOut == outputFrames;
+        if (full) {
+            outputFrames *= 2;
+            std::unique_ptr<float[]> larger(new float[outputFrames * channels]);
+            std::copy_n(dataOutFloat.get(), framesOut * channels, larger.get());
+            dataOutFloat = std::move(larger);
+        }
+    } while (progress && (full || data.input_frames > 0));
 
     depth = toDepth == 24 ? 32 : toDepth;
-    unsigned int samplesOut = data.output_frames_gen * channels;
+    unsigned int samplesOut = framesOut * channels;
     unsigned int lengthOut = samplesOut * (depth / 8);
     int *dataOut = new int[samplesOut];
-    int frameDiff = data.input_frames - data.input_frames_used;
-    if (frameDiff != 0)
-        std::cout << "outframes differs from inframes by " << frameDiff << std::endl;
 
     if (toDepth == 16)
         src_float_to_short_array(dataOutFloat.get(), (short *)dataOut, samplesOut);
