@@ -33,6 +33,7 @@ Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
     Napi::HandleScope scope(env);
     Napi::Function transform = DefineClass(env, "SampleRateStream",
                                            {InstanceMethod("transform", &SampleRateStream::Transform),
+                                            InstanceMethod("flush", &SampleRateStream::Flush),
                                             InstanceMethod("setRatio", &SampleRateStream::SetRatio),
                                             InstanceMethod("reset", &SampleRateStream::Reset)});
 
@@ -78,6 +79,19 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
     void *inputBuffer;
     size_t lengthIn;
     napi_get_buffer_info(env, info[0].As<Napi::Buffer<char>>(), &inputBuffer, &lengthIn);
+    return Convert(info, inputBuffer, lengthIn);
+}
+
+Napi::Value SampleRateStream::Flush(const Napi::CallbackInfo &info)
+{
+    // The sinc converters hold back the last frames, because they also need the input behind them
+    data.end_of_input = 1;
+    return Convert(info, nullptr, 0);
+}
+
+Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inputBuffer, size_t lengthIn)
+{
+    Napi::Env env = info.Env();
 
     // Frame length 2 for 16bit, 4 for 32bit and 24bit, for each channel
     unsigned int depth = fromDepth == 24 ? 32 : fromDepth;
@@ -166,6 +180,7 @@ void SampleRateStream::SetRatio(const Napi::CallbackInfo &info)
 void SampleRateStream::Reset(const Napi::CallbackInfo &info)
 {
     remainder.clear();
+    data.end_of_input = 0;
     int error = src_reset(src_state);
     if (error)
         throw Napi::Error::New(info.Env(), src_strerror(error));

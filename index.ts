@@ -18,6 +18,7 @@ declare class TSampleRateStream {
     setRatio(ratio: number): void;
     reset(): void;
     transform(chunk: any): any;
+    flush(): any;
 }
 
 const defaultOpts: SampleRateOptions = {
@@ -46,11 +47,15 @@ export class SampleRate extends Transform {
         this._samplerate.setRatio(ratio);
     }
 
-    _final(cb: (error?: Error | null) => void): void {
-        process.nextTick(() => {
-            this._samplerate.reset();
-        });
-        cb();
+    _flush(cb: TransformCallback): void {
+        let output;
+        try {
+            output = this._samplerate.flush();
+        } catch (err) {
+            cb(err as Error);
+            return;
+        }
+        cb(null, output);
     }
 
     _transform(chunk: any, _encoding: BufferEncoding, cb: TransformCallback) {
