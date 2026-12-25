@@ -9,7 +9,6 @@ class SampleRateStream : public Napi::ObjectWrap<SampleRateStream> {
         ~SampleRateStream();
 
     private:
-        static Napi::FunctionReference constructor;
         Napi::Value Transform(const Napi::CallbackInfo& info);
         void SetRatio(const Napi::CallbackInfo& info);
         void Reset(const Napi::CallbackInfo& info);

@@ -29,8 +29,6 @@ void float_to_s24_array(const float *in, int *out, int len)
     }
 }
 
-Napi::FunctionReference SampleRateStream::constructor;
-
 Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
 {
     Napi::HandleScope scope(env);
@@ -38,9 +36,6 @@ Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
                                            {InstanceMethod("transform", &SampleRateStream::Transform),
                                             InstanceMethod("setRatio", &SampleRateStream::SetRatio),
                                             InstanceMethod("reset", &SampleRateStream::Reset)});
-
-    constructor = Napi::Persistent(transform);
-    constructor.SuppressDestruct();
 
     exports.Set("SampleRateStream", transform);
     return exports;
