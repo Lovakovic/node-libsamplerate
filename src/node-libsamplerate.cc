@@ -41,6 +41,14 @@ Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
     return exports;
 }
 
+// src_is_valid_ratio is not used, because it takes NaN, and the sinc converters
+// never return with it
+static void CheckRatio(Napi::Env env, double ratio)
+{
+    if (!(ratio >= 1.0 / 256 && ratio <= 256))
+        throw Napi::Error::New(env, "SRC ratio outside [1/256, 256] range.");
+}
+
 SampleRateStream::SampleRateStream(const Napi::CallbackInfo &info)
     : Napi::ObjectWrap<SampleRateStream>(info)
 {
@@ -54,9 +62,10 @@ SampleRateStream::SampleRateStream(const Napi::CallbackInfo &info)
     if (type == SRC_SINC_BEST_QUALITY && src_get_name(type) == nullptr)
         throw Napi::Error::New(info.Env(), "SINC_BEST_QUALITY is not available in libsamplerate");
     uint32_t channels = inProps.Get("channels").As<Napi::Number>().Uint32Value();
-    uint32_t fromRate = inProps.Get("fromRate").As<Napi::Number>().Uint32Value();
-    uint32_t toRate = inProps.Get("toRate").As<Napi::Number>().Uint32Value();
-    double ratio = (double)toRate / (double)fromRate;
+    double fromRate = inProps.Get("fromRate").As<Napi::Number>().DoubleValue();
+    double toRate = inProps.Get("toRate").As<Napi::Number>().DoubleValue();
+    double ratio = toRate / fromRate;
+    CheckRatio(env, ratio);
     data.src_ratio = ratio;
     int error;
     src_state = src_new(type, channels, &error);
@@ -174,6 +183,7 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
 void SampleRateStream::SetRatio(const Napi::CallbackInfo &info)
 {
     double ratio = info[0].As<Napi::Number>().DoubleValue();
+    CheckRatio(info.Env(), ratio);
     data.src_ratio = ratio;
 }
 

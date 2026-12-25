@@ -35,6 +35,10 @@ export class SampleRate extends Transform {
 
     constructor(opts?: SampleRateOptions) {
         opts ||= defaultOpts;
+        if (!(opts.fromRate! > 0))
+            throw new Error('Invalid source sample rate');
+        if (!(opts.toRate! > 0))
+            throw new Error('Invalid target sample rate');
         if (!(opts.fromDepth == 16 || opts.fromDepth == 32))
             throw new Error('Invalid source bit depth');
         if (!(opts.toDepth == 16 || opts.toDepth == 32))
