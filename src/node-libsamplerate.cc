@@ -147,7 +147,7 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
     const char *end = (const char *)inputBuffer + lengthIn;
 
     unsigned int inputFrames = (int)floor(lengthIn / (channels * (depth / 8)));
-    unsigned int outputFrames = (int)(data.src_ratio * inputFrames) + 1;
+    size_t outputFrames = (size_t)(data.src_ratio * inputFrames) + 1;
 
     lengthIn /= (depth / 8); // From this point, lengthIn refers to array items
     // src_process may write up to outputFrames frames

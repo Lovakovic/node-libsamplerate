@@ -34,6 +34,10 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE NODE_API_SWALLOW_UNTHROWABLE_
 # Include N-API wrappers
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_JS_INC} "${CMAKE_SOURCE_DIR}/node_modules/node-addon-api")
 
+# Make a JavaScript error of every C++ exception, also of a failed allocation.
+# Otherwise only those of N-API are, and the others end the process.
+target_compile_definitions(${PROJECT_NAME} PRIVATE NODE_ADDON_API_CPP_EXCEPTIONS_ALL)
+
 # Essential library files to link to a node addon
 # You should add this line in every CMake.js based project
 target_link_libraries(${PROJECT_NAME} ${CMAKE_JS_LIB} samplerate)
