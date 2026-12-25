@@ -153,7 +153,9 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
     // src_process may write up to outputFrames frames
     std::unique_ptr<float[]> dataOutFloat(new float[outputFrames * channels]);
     // One frame more at the start, for the last frame of the chunk before
-    std::unique_ptr<float[]> dataInFloat(new float[channels + lengthIn]);
+    // and one item more at the end, so that the address behind the input is still in this
+    // buffer: src_process gets it when no input is left, and must not find the output there
+    std::unique_ptr<float[]> dataInFloat(new float[channels + lengthIn + 1]);
     float *dataIn = dataInFloat.get() + channels;
 
     if (fromDepth == 16)
