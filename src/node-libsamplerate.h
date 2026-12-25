@@ -13,6 +13,9 @@ class SampleRateStream : public Napi::ObjectWrap<SampleRateStream> {
         void SetRatio(const Napi::CallbackInfo& info);
         void Reset(const Napi::CallbackInfo& info);
 
+    uint32_t channels;
+    uint32_t fromDepth;
+    uint32_t toDepth;
     SRC_STATE *src_state;
     SRC_DATA data;
 };

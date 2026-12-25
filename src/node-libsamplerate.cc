@@ -46,18 +46,10 @@ SampleRateStream::SampleRateStream(const Napi::CallbackInfo &info)
 {
     Napi::Env env = info.Env();
     Napi::Object inProps = info[0].As<Napi::Object>();
-    Napi::Array propNames = inProps.GetPropertyNames();
-    int len = propNames.Length();
     memset(&data, 0, sizeof(data));
 
-    Napi::Object props = info.This().As<Napi::Object>();
-    for (int i = 0; i < len; i++) {
-        napi_value e;
-        napi_get_element(env, propNames, i, &e);
-        std::string key = Napi::String(env, e).Utf8Value();
-        uint32_t value = inProps.Get(key).As<Napi::Number>().Uint32Value();
-        props.Set(Napi::String::New(env, key), value);
-    }
+    fromDepth = inProps.Get("fromDepth").As<Napi::Number>().Uint32Value();
+    toDepth = inProps.Get("toDepth").As<Napi::Number>().Uint32Value();
     uint32_t type = inProps.Get("type").As<Napi::Number>().Uint32Value();
     if (type == SRC_SINC_BEST_QUALITY && src_get_name(type) == nullptr)
         throw Napi::Error::New(info.Env(), "SINC_BEST_QUALITY is not available in libsamplerate");
@@ -73,6 +65,7 @@ SampleRateStream::SampleRateStream(const Napi::CallbackInfo &info)
             throw Napi::Error::New(info.Env(), "SINC_BEST_QUALITY is not available in libsamplerate");
         throw Napi::Error::New(info.Env(), src_strerror(error));
     }
+    this->channels = channels;
 }
 
 SampleRateStream::~SampleRateStream() {
@@ -86,12 +79,6 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
     void *inputBuffer;
     size_t lengthIn;
     napi_get_buffer_info(env, info[0].As<Napi::Buffer<char>>(), &inputBuffer, &lengthIn);
-
-    Napi::Object props = info.This().As<Napi::Object>();
-
-    uint32_t fromDepth = props.Get("fromDepth").As<Napi::Number>().Uint32Value();
-    uint32_t toDepth = props.Get("toDepth").As<Napi::Number>().Uint32Value();
-    uint32_t channels = props.Get("channels").As<Napi::Number>().Uint32Value();
 
     // Frame length 2 for 16bit, 4 for 32bit and 24bit, for each channel
     unsigned int depth = fromDepth == 24 ? 32 : fromDepth;
