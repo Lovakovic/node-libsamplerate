@@ -152,19 +152,31 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
     lengthIn /= (depth / 8); // From this point, lengthIn refers to array items
     // src_process may write up to outputFrames frames
     std::unique_ptr<float[]> dataOutFloat(new float[outputFrames * channels]);
-    std::unique_ptr<float[]> dataInFloat(new float[lengthIn]);
+    // One frame more at the start, for the last frame of the chunk before
+    std::unique_ptr<float[]> dataInFloat(new float[channels + lengthIn]);
+    float *dataIn = dataInFloat.get() + channels;
 
     if (fromDepth == 16)
-        to_float_array<int16_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 1.0 * 0x8000);
+        to_float_array<int16_t>(inputBuffer, dataIn, (int)lengthIn, 1.0 * 0x8000);
     if (fromDepth == 24)
-        to_float_array<int32_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 8.0 * 0x200000);
+        to_float_array<int32_t>(inputBuffer, dataIn, (int)lengthIn, 8.0 * 0x200000);
     if (fromDepth == 32)
-        to_float_array<int32_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 8.0 * 0x10000000);
+        to_float_array<int32_t>(inputBuffer, dataIn, (int)lengthIn, 8.0 * 0x10000000);
 
     // Keep the bytes of an incomplete frame for the next chunk
     remainder = std::vector<char>((const char *)inputBuffer + inputFrames * frameLength, end);
 
-    data.data_in = dataInFloat.get();
+    // The LINEAR converter reads the frame before its input when it gets a single
+    // frame, although it has a copy of it. Before the first frame it takes the same.
+    if (inputFrames > 0) {
+        if (lastFrame.empty())
+            lastFrame.assign(dataIn, dataIn + channels);
+        std::copy_n(lastFrame.begin(), channels, dataInFloat.get());
+        const float *last = dataIn + (size_t)(inputFrames - 1) * channels;
+        lastFrame.assign(last, last + channels);
+    }
+
+    data.data_in = dataIn;
     data.input_frames = inputFrames;
 
     // src_process may leave input over: when the output is full, and the LINEAR
@@ -217,6 +229,7 @@ void SampleRateStream::SetRatio(const Napi::CallbackInfo &info)
 void SampleRateStream::Reset(const Napi::CallbackInfo &info)
 {
     remainder.clear();
+    lastFrame.clear();
     data.end_of_input = 0;
     int error = src_reset(src_state);
     if (error)

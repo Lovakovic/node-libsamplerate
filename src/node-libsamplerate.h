@@ -25,4 +25,5 @@ class SampleRateStream : public Napi::ObjectWrap<SampleRateStream> {
     int64_t bufferSize;
     SRC_DATA data;
     std::vector<char> remainder;
+    std::vector<float> lastFrame;
 };
