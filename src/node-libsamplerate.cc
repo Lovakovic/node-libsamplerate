@@ -5,10 +5,15 @@
 
 #include "node-libsamplerate.h"
 
-void s24_to_float_array(const int *in, float *out, int len)
+// The input may start at any address, so it can not be read as an array of T
+template <typename T>
+static void to_float_array(const void *in, float *out, int len, double full_scale)
 {
-    while (len--)
-        out[len] = (float)(in[len] / (8.0 * 0x200000));
+    for (int i = 0; i < len; i++) {
+        T value;
+        memcpy(&value, (const char *)in + i * sizeof(T), sizeof(T));
+        out[i] = (float)(value / full_scale);
+    }
 }
 
 void float_to_s24_array(const float *in, int *out, int len)
@@ -125,11 +130,11 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
     std::unique_ptr<float[]> dataInFloat(new float[lengthIn]);
 
     if (fromDepth == 16)
-        src_short_to_float_array((short *)inputBuffer, dataInFloat.get(), (int)lengthIn);
+        to_float_array<int16_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 1.0 * 0x8000);
     if (fromDepth == 24)
-        s24_to_float_array((int *)inputBuffer, dataInFloat.get(), (int)lengthIn);
+        to_float_array<int32_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 8.0 * 0x200000);
     if (fromDepth == 32)
-        src_int_to_float_array((int *)inputBuffer, dataInFloat.get(), (int)lengthIn);
+        to_float_array<int32_t>(inputBuffer, dataInFloat.get(), (int)lengthIn, 8.0 * 0x10000000);
 
     // Keep the bytes of an incomplete frame for the next chunk
     remainder = std::vector<char>((const char *)inputBuffer + inputFrames * frameLength, end);
