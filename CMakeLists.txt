@@ -27,6 +27,10 @@ add_library(${PROJECT_NAME} SHARED ${SOURCE_FILES})
 # Gives our library file a .node extension without any "lib" prefix
 set_target_properties(${PROJECT_NAME} PROPERTIES PREFIX "" SUFFIX ".node")
 
+# While a thread is terminated, N-API can not throw to JavaScript any more. Without this
+# option, node-addon-api throws a C++ exception instead, which ends the process.
+target_compile_definitions(${PROJECT_NAME} PRIVATE NODE_API_SWALLOW_UNTHROWABLE_EXCEPTIONS)
+
 # Include N-API wrappers
 target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_JS_INC} "${CMAKE_SOURCE_DIR}/node_modules/node-addon-api")
 
