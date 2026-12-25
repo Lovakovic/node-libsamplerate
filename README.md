@@ -59,6 +59,14 @@ rs.pipe(resample).pipe(ws);
 NOTE: if reading from a WAV file, start the read at 44 bytes to avoid the wav header (`{start:44}` for `fs.createReadStream`).
 If recording from `arecord`, `sox` or similar, use format `raw`.
 
+### Chunks, end and errors
+
+Input chunks may be cut at any byte. An incomplete frame at the end of a chunk is kept and continued with the next chunk. When writing separate packets that may be cut short, drop the odd bytes after the last whole frame of a packet before writing it. Otherwise everything after them is shifted, which is loud noise.
+
+The last `data` event can come during the call of `end()`. Close the output on the `end` event of the stream, not before.
+
+Errors of the conversion are emitted as an `error` event, and the stream is destroyed.
+
 ### Altering playback speed
 
 This is possible by modifying the converter ratio, which can be done on the fly using the `setRatio` method. e.g. `resample.setRatio(0.5)`. Depending upon timing, this will most likely take effect at the next buffer load. If fine grained modifications to playback speed are required, then a small value for `highWaterMark` on the input stream will be needed.
