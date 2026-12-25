@@ -54,8 +54,14 @@ export class SampleRate extends Transform {
     }
 
     _transform(chunk: any, _encoding: BufferEncoding, cb: TransformCallback) {
-        this.push(this._samplerate.transform(chunk));
-        cb();
+        let output;
+        try {
+            output = this._samplerate.transform(chunk);
+        } catch (err) {
+            cb(err as Error);
+            return;
+        }
+        cb(null, output);
     }
 }
 
