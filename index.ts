@@ -39,6 +39,10 @@ export class SampleRate extends Transform {
             throw new Error('Invalid source bit depth');
         if (!(opts.toDepth == 16 || opts.toDepth == 32))
             throw new Error('Invalid target bit depth');
+        const channels = opts.channels ?? 0;
+        // The size of a frame in bytes must fit in a signed 32 bit integer
+        if (!Number.isInteger(channels) || channels < 1 || channels > 0x1fffffff)
+            throw new Error('Invalid number of channels');
         super(opts);
         this._samplerate = new SampleRateStream(opts);
     }
