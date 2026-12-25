@@ -1,5 +1,6 @@
 #include <napi.h>
 #include <samplerate.h>
+#include <vector>
 
 class SampleRateStream : public Napi::ObjectWrap<SampleRateStream> {
     public:
@@ -18,4 +19,5 @@ class SampleRateStream : public Napi::ObjectWrap<SampleRateStream> {
     uint32_t toDepth;
     SRC_STATE *src_state;
     SRC_DATA data;
+    std::vector<char> remainder;
 };

@@ -82,6 +82,18 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
 
     // Frame length 2 for 16bit, 4 for 32bit and 24bit, for each channel
     unsigned int depth = fromDepth == 24 ? 32 : fromDepth;
+    const size_t frameLength = channels * (depth / 8);
+
+    // The chunk goes on where the last one ended, which may be inside a frame
+    if (!remainder.empty()) {
+        const size_t kept = remainder.size();
+        remainder.resize(kept + lengthIn);
+        std::copy_n((const char *)inputBuffer, lengthIn, remainder.begin() + kept);
+        inputBuffer = remainder.data();
+        lengthIn = remainder.size();
+    }
+    const char *end = (const char *)inputBuffer + lengthIn;
+
     unsigned int inputFrames = (int)floor(lengthIn / (channels * (depth / 8)));
     unsigned int outputFrames = (int)(data.src_ratio * inputFrames) + 1;
 
@@ -96,6 +108,9 @@ Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
         s24_to_float_array((int *)inputBuffer, dataInFloat.get(), (int)lengthIn);
     if (fromDepth == 32)
         src_int_to_float_array((int *)inputBuffer, dataInFloat.get(), (int)lengthIn);
+
+    // Keep the bytes of an incomplete frame for the next chunk
+    remainder = std::vector<char>((const char *)inputBuffer + inputFrames * frameLength, end);
 
     data.data_in = dataInFloat.get();
     data.data_out = dataOutFloat.get();
@@ -134,6 +149,7 @@ void SampleRateStream::SetRatio(const Napi::CallbackInfo &info)
 
 void SampleRateStream::Reset(const Napi::CallbackInfo &info)
 {
+    remainder.clear();
     int error = src_reset(src_state);
     if (error)
         throw Napi::Error::New(info.Env(), src_strerror(error));
