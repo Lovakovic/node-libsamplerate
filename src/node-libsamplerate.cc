@@ -33,6 +33,20 @@ void float_to_s24_array(const float *in, int *out, int len)
     }
 }
 
+// Size of the buffer that a converter allocates. libsamplerate does not tell it,
+// the numbers are those of b_len in src_sinc.c for one channel.
+static int64_t BufferSize(uint32_t type, uint32_t channels)
+{
+    int64_t frames = 0;
+    if (type == SRC_SINC_BEST_QUALITY)
+        frames = 109749;
+    if (type == SRC_SINC_MEDIUM_QUALITY)
+        frames = 35100;
+    if (type == SRC_SINC_FASTEST)
+        frames = 14787;
+    return frames * channels * sizeof(float);
+}
+
 Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
 {
     Napi::HandleScope scope(env);
@@ -81,11 +95,21 @@ SampleRateStream::SampleRateStream(const Napi::CallbackInfo &info)
         throw Napi::Error::New(info.Env(), src_strerror(error));
     }
     this->channels = channels;
+    // Let the garbage collector know what it can free with a stream that is not destroyed
+    bufferSize = BufferSize(type, channels);
+    Napi::MemoryManagement::AdjustExternalMemory(env, bufferSize);
 }
 
 SampleRateStream::~SampleRateStream() {
-    if (src_state)
-        src_delete(src_state);
+    DeleteState();
+}
+
+void SampleRateStream::DeleteState()
+{
+    if (!src_state)
+        return;
+    src_state = src_delete(src_state);
+    Napi::MemoryManagement::AdjustExternalMemory(Env(), -bufferSize);
 }
 
 Napi::Value SampleRateStream::Transform(const Napi::CallbackInfo &info)
@@ -202,5 +226,5 @@ void SampleRateStream::Reset(const Napi::CallbackInfo &info)
 void SampleRateStream::Destroy(const Napi::CallbackInfo &info)
 {
     // Without a state, src_process returns an error
-    src_state = src_delete(src_state);
+    DeleteState();
 }
