@@ -169,20 +169,17 @@ Napi::Value SampleRateStream::Convert(const Napi::CallbackInfo &info, void *inpu
     } while (progress && (full || data.input_frames > 0));
 
     depth = toDepth == 24 ? 32 : toDepth;
-    unsigned int samplesOut = framesOut * channels;
-    unsigned int lengthOut = samplesOut * (depth / 8);
-    int *dataOut = new int[samplesOut];
+    const size_t samplesOut = framesOut * channels;
+    Napi::Buffer<char> dataOut = Napi::Buffer<char>::New(env, samplesOut * (depth / 8));
 
     if (toDepth == 16)
-        src_float_to_short_array(dataOutFloat.get(), (short *)dataOut, samplesOut);
+        src_float_to_short_array(dataOutFloat.get(), (short *)dataOut.Data(), samplesOut);
     if (toDepth == 24)
-        float_to_s24_array(dataOutFloat.get(), (int *)dataOut, samplesOut);
+        float_to_s24_array(dataOutFloat.get(), (int *)dataOut.Data(), samplesOut);
     if (toDepth == 32)
-        src_float_to_int_array(dataOutFloat.get(), (int *)dataOut, samplesOut);
+        src_float_to_int_array(dataOutFloat.get(), (int *)dataOut.Data(), samplesOut);
 
-    return Napi::Buffer<char>::New(env, (char *)dataOut, lengthOut, [](Napi::Env env, char *finalizeData) {
-        delete[] finalizeData;
-    });
+    return dataOut;
 }
 
 void SampleRateStream::SetRatio(const Napi::CallbackInfo &info)
