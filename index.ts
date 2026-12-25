@@ -19,6 +19,7 @@ declare class TSampleRateStream {
     reset(): void;
     transform(chunk: any): any;
     flush(): any;
+    destroy(): void;
 }
 
 const defaultOpts: SampleRateOptions = {
@@ -49,6 +50,9 @@ export class SampleRate extends Transform {
             throw new Error('Invalid number of channels');
         super(opts);
         this._samplerate = new SampleRateStream(opts);
+        // An aborted signal has destroyed the stream before there was a converter to free
+        if (this.destroyed)
+            this._samplerate.destroy();
     }
 
     setRatio(ratio: number) {
@@ -64,6 +68,12 @@ export class SampleRate extends Transform {
             return;
         }
         cb(null, output);
+    }
+
+    _destroy(err: Error | null, cb: (error?: Error | null) => void): void {
+        // Free the converter now, the garbage collector may take long to do it
+        this._samplerate?.destroy();
+        super._destroy(err, cb);
     }
 
     _transform(chunk: any, _encoding: BufferEncoding, cb: TransformCallback) {

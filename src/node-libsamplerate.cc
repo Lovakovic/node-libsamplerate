@@ -40,7 +40,8 @@ Napi::Object SampleRateStream::Init(Napi::Env env, Napi::Object exports)
                                            {InstanceMethod("transform", &SampleRateStream::Transform),
                                             InstanceMethod("flush", &SampleRateStream::Flush),
                                             InstanceMethod("setRatio", &SampleRateStream::SetRatio),
-                                            InstanceMethod("reset", &SampleRateStream::Reset)});
+                                            InstanceMethod("reset", &SampleRateStream::Reset),
+                                            InstanceMethod("destroy", &SampleRateStream::Destroy)});
 
     exports.Set("SampleRateStream", transform);
     return exports;
@@ -196,4 +197,10 @@ void SampleRateStream::Reset(const Napi::CallbackInfo &info)
     int error = src_reset(src_state);
     if (error)
         throw Napi::Error::New(info.Env(), src_strerror(error));
+}
+
+void SampleRateStream::Destroy(const Napi::CallbackInfo &info)
+{
+    // Without a state, src_process returns an error
+    src_state = src_delete(src_state);
 }
